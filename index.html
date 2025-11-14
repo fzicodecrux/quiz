@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz English 🎯</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <div class="start-content">
+                <h1 class="title">🎯 Quiz English</h1>
+                <p class="subtitle">Test your English knowledge with this fun quiz!</p>
+                <div class="name-input-container">
+                    <input type="text" id="name-input" class="name-input" placeholder="Masukkan nama kamu..." maxlength="30">
+                    <p id="name-error" class="name-error"></p>
+                </div>
+                <button id="start-btn" class="btn-primary">Start Quiz 🚀</button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="screen">
+            <div class="quiz-header">
+                <div class="progress-bar">
+                    <div id="progress" class="progress-fill"></div>
+                </div>
+                <div class="question-counter">
+                    <span id="question-number">1</span> / <span id="total-questions">5</span>
+                </div>
+            </div>
+
+            <div class="quiz-content">
+                <h2 id="question-text" class="question"></h2>
+                <div id="options-container" class="options"></div>
+            </div>
+
+            <button id="next-btn" class="btn-primary" style="display: none;">Next ➡️</button>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="screen">
+            <div class="result-content">
+                <div class="result-icon">🎉</div>
+                <h1 class="result-title">Quiz Finished, <span id="player-name"></span>!</h1>
+                <div class="score-display">
+                    <div class="score-circle">
+                        <span id="score-text">0</span>
+                        <span class="score-label">/ 100</span>
+                    </div>
+                </div>
+                <p id="result-message" class="result-message"></p>
+                <div class="result-actions">
+                    <button id="home-btn" class="btn-secondary">Home 🏠</button>
+                    <button id="try-again-btn" class="btn-primary">Try Again 🔄</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "What is the English word for 'buku'?",
+                options: [
+                    "Book",
+                    "Pen",
+                    "Table",
+                    "Chair"
+                ],
+                correct: 0
+            },
+            {
+                question: "Complete the sentence: I ___ a student.",
+                options: [
+                    "am",
+                    "is",
+                    "are",
+                    "be"
+                ],
+                correct: 0
+            },
+            {
+                question: "What do you say in the morning when you meet someone?",
+                options: [
+                    "Good night",
+                    "Good morning",
+                    "Good afternoon",
+                    "Goodbye"
+                ],
+                correct: 1
+            },
+            {
+                question: "What is the plural form of 'cat'?",
+                options: [
+                    "cat",
+                    "caties",
+                    "cates",
+                    "cats"
+                ],
+                correct: 3
+            },
+            {
+                question: "Complete: My favorite color ___ blue.",
+                options: [
+                    "am",
+                    "art",
+                    "is",
+                    "be"
+                ],
+                correct: 2
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let selectedAnswer = null;
+        let playerName = '';
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const homeBtn = document.getElementById('home-btn');
+        const tryAgainBtn = document.getElementById('try-again-btn');
+        const nameInput = document.getElementById('name-input');
+        const nameError = document.getElementById('name-error');
+        const playerNameDisplay = document.getElementById('player-name');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const questionNumber = document.getElementById('question-number');
+        const totalQuestions = document.getElementById('total-questions');
+        const progressFill = document.getElementById('progress');
+        const scoreText = document.getElementById('score-text');
+        const resultMessage = document.getElementById('result-message');
+
+        totalQuestions.textContent = questions.length;
+        
+        // Auto focus on name input when page loads
+        nameInput.focus();
+
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', nextQuestion);
+        homeBtn.addEventListener('click', goHome);
+        tryAgainBtn.addEventListener('click', tryAgain);
+        
+        // Clear error when user types
+        nameInput.addEventListener('input', () => {
+            if (nameInput.classList.contains('error')) {
+                nameInput.classList.remove('error');
+                nameError.textContent = '';
+            }
+        });
+        
+        // Allow Enter key to start quiz
+        nameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                startQuiz();
+            }
+        });
+
+        function startQuiz() {
+            const name = nameInput.value.trim();
+            
+            if (name === '') {
+                nameError.textContent = '⚠️ Nama harus diisi dulu!';
+                nameInput.classList.add('error');
+                return;
+            }
+            
+            if (name.length < 2) {
+                nameError.textContent = '⚠️ Nama minimal 2 karakter!';
+                nameInput.classList.add('error');
+                return;
+            }
+            
+            playerName = name;
+            nameError.textContent = '';
+            nameInput.classList.remove('error');
+            
+            startScreen.classList.remove('active');
+            quizScreen.classList.add('active');
+            currentQuestion = 0;
+            score = 0;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const question = questions[currentQuestion];
+            
+            // Ensure question exists
+            if (!question) {
+                console.error('Question not found at index:', currentQuestion);
+                return;
+            }
+            
+            // Clear previous animations
+            questionText.classList.remove('running-text-container', 'slide-text-container');
+            questionText.innerHTML = '';
+            questionText.style.opacity = '0';
+            questionText.style.transform = 'translateX(100%)';
+            questionText.style.transition = 'all 1s';
+            
+            optionsContainer.innerHTML = '';
+            selectedAnswer = null;
+            nextBtn.style.display = 'none';
+
+            // Running text effect for question with fade in
+            setTimeout(() => {
+                questionText.textContent = question.question;
+                questionText.style.opacity = '1';
+                questionText.style.transform = 'translateX(0)';
+            }, 100);
+
+            // Running text effect for options with fade in and staggered delay
+            question.options.forEach((option, index) => {
+                setTimeout(() => {
+                    const optionBtn = document.createElement('button');
+                    optionBtn.className = 'option-btn';
+                    optionBtn.textContent = option;
+                    optionBtn.style.opacity = '0';
+                    optionBtn.style.transform = 'translateX(100%)';
+                    optionBtn.style.transition = 'all 0.8s';
+                    optionBtn.addEventListener('click', () => selectAnswer(index, optionBtn));
+                    optionsContainer.appendChild(optionBtn);
+                    
+                    // Running text animate in
+                    setTimeout(() => {
+                        optionBtn.style.opacity = '1';
+                        optionBtn.style.transform = 'translateX(0)';
+                    }, 50);
+                }, 300 + (index * 150));
+            });
+
+            questionNumber.textContent = currentQuestion + 1;
+            updateProgress();
+        }
+
+        function selectAnswer(index, button) {
+            if (selectedAnswer !== null) return;
+
+            selectedAnswer = index;
+            const question = questions[currentQuestion];
+            const allOptions = document.querySelectorAll('.option-btn');
+
+            allOptions.forEach((opt, idx) => {
+                opt.disabled = true;
+                if (idx === question.correct) {
+                    opt.classList.add('correct');
+                } else if (idx === index && idx !== question.correct) {
+                    opt.classList.add('wrong');
+                }
+            });
+
+            if (index === question.correct) {
+                score += 20;
+            }
+
+            // Smooth fade in for next button
+            setTimeout(() => {
+                nextBtn.style.display = 'block';
+                nextBtn.style.opacity = '0';
+                nextBtn.style.transform = 'translateY(10px)';
+                nextBtn.style.transition = 'all 0.5s';
+                setTimeout(() => {
+                    nextBtn.style.opacity = '1';
+                    nextBtn.style.transform = 'translateY(0)';
+                }, 50);
+            }, 500);
+        }
+
+        function nextQuestion() {
+            // Fade out with slide to left
+            questionText.style.opacity = '0';
+            questionText.style.transform = 'translateX(-100%)';
+            
+            const allOptions = document.querySelectorAll('.option-btn');
+            allOptions.forEach((opt, idx) => {
+                setTimeout(() => {
+                    opt.style.opacity = '0';
+                    opt.style.transform = 'translateX(-100%)';
+                }, idx * 50);
+            });
+            
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                setTimeout(() => {
+                    loadQuestion();
+                }, 400);
+            } else {
+                setTimeout(() => {
+                    showResult();
+                }, 400);
+            }
+        }
+
+        function showResult() {
+            quizScreen.classList.remove('active');
+            resultScreen.classList.add('active');
+            
+            playerNameDisplay.textContent = playerName;
+            
+            const percentage = (score / 100) * 100;
+            scoreText.textContent = score;
+
+            // Pesan motivasi berdasarkan skor
+            let message = "";
+            if (percentage === 100) {
+                message = "PERFECT! Your English is excellent! 🌟✨";
+            } else if (percentage >= 80) {
+                message = "Great job! You understand English very well! 🎯💯";
+            } else if (percentage >= 60) {
+                message = "Good! Keep learning and practicing! 💪📚";
+            } else if (percentage >= 40) {
+                message = "Don't give up! Practice makes perfect! 🌟";
+            } else {
+                message = "Keep trying! Every mistake is a lesson! 🚀💡";
+            }
+            
+            resultMessage.textContent = message;
+        }
+
+        function goHome() {
+            resultScreen.classList.remove('active');
+            startScreen.classList.add('active');
+            currentQuestion = 0;
+            score = 0;
+            nameInput.value = '';
+            nameError.textContent = '';
+            nameInput.classList.remove('error');
+            nameInput.focus();
+        }
+
+        function tryAgain() {
+            resultScreen.classList.remove('active');
+            quizScreen.classList.add('active');
+            currentQuestion = 0;
+            score = 0;
+            
+            // Reset quiz screen state
+            quizScreen.style.opacity = '1';
+            questionText.innerHTML = '';
+            questionText.style.opacity = '0';
+            questionText.style.transform = 'translateX(100%)';
+            questionText.classList.remove('running-text-container', 'slide-text-container');
+            optionsContainer.innerHTML = '';
+            nextBtn.style.display = 'none';
+            progressFill.style.width = '0%';
+            questionNumber.textContent = '1';
+            
+            // Wait for screen to be visible before loading question
+            setTimeout(() => {
+                loadQuestion();
+            }, 200);
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            progressFill.style.width = progress + '%';
+        }
+    </script>
+</body>
+</html>
+
